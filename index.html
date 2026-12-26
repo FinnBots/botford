@@ -2460,6 +2460,28 @@ if(!HEADLESS){
 
   /* ---- render ------------------------------------------------------------*/
   const A=CFG.accent, D=CFG.danger;
+  /* THE LOOK (26 Dec 2026): earth changes colour as you go down, a tunnel has edges, gems shine, Bot 2969 carries a lamp. Drawing only. */
+  const EARTH=[['#7a5636','#8f6845','#5d3f27'],['#6d4a3c','#83594a','#50342a'],['#5c4652','#715765','#42313b'],['#4a4560','#5d5778','#343047']];
+  const seed=(x,y)=>{ let n=(x*374761393+y*668265263)|0; n=Math.imul(n^(n>>>13),1274126177); return ((n^(n>>>16))>>>0)%997; };
+  function drawScrap(px,py,x,y){ const h=seed(x,y), band=Math.max(0,Math.min(3,Math.floor((y+((h%3)-1)*0.6)/(H/4)))), c=EARTH[band];
+    ctx.fillStyle=c[0]; ctx.fillRect(px,py,TS,TS);
+    ctx.fillStyle=c[1]; ctx.fillRect(px+h%11,py+(h>>2)%12,3,2); ctx.fillRect(px+(h>>3)%13,py+(h>>1)%13,2,2);
+    ctx.fillStyle=c[2]; ctx.fillRect(px+(h>>1)%12,py+(h>>4)%12,3,2); ctx.fillRect(px+(h>>4)%13,py+h%13,2,1);
+    if(h%9===0){ ctx.fillStyle='rgba(235,225,215,.38)'; ctx.fillRect(px+4+h%5,py+5+h%4,4,3); ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(px+4+h%5,py+8+h%4,4,1); }
+    const hole=(dx,dy)=>{ const X=x+dx, Y=y+dy; return X>=0&&X<W&&Y>=0&&Y<H&&s.g[idx(X,Y)]!==T.SCRAP&&s.g[idx(X,Y)]!==T.STEEL&&s.g[idx(X,Y)]!==T.BRICK; };
+    if(hole(0,-1)){ ctx.fillStyle='rgba(255,226,170,.42)'; ctx.fillRect(px,py,TS,2); }
+    if(hole(0,1)){ ctx.fillStyle='rgba(0,0,0,.38)'; ctx.fillRect(px,py+TS-2,TS,2); }
+    if(hole(-1,0)){ ctx.fillStyle='rgba(255,226,170,.18)'; ctx.fillRect(px,py,1.5,TS); }
+    if(hole(1,0)){ ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(px+TS-1.5,py,1.5,TS); } }
+  function drawBarrel(px,py){ const g=ctx.createLinearGradient(px+1,0,px+TS-1,0); g.addColorStop(0,'#3a4152'); g.addColorStop(.3,'#9aa6bd'); g.addColorStop(.55,'#66718a'); g.addColorStop(1,'#272c39');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(px+3,py+1); ctx.lineTo(px+13,py+1); ctx.quadraticCurveTo(px+16.5,py+8,px+13,py+15); ctx.lineTo(px+3,py+15); ctx.quadraticCurveTo(px-.5,py+8,px+3,py+1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#f2a03d'; ctx.fillRect(px+1.6,py+6,TS-3.2,4); ctx.fillStyle='#22262f'; for(let i=0;i<3;i++) ctx.fillRect(px+3.2+i*4,py+6,2,4);
+    ctx.fillStyle='rgba(20,22,30,.75)'; ctx.fillRect(px+2.2,py+3.4,TS-4.4,1); ctx.fillRect(px+2.2,py+12,TS-4.4,1); }
+  function drawGem(px,py,x,y){ const cx=px+8, cy=py+8, tw=reduce?0.5:0.5+0.5*Math.sin(performance.now()/260+x*1.7+y);
+    const g=ctx.createRadialGradient(cx,cy,1,cx,cy,11); g.addColorStop(0,'rgba(255,190,90,'+(0.30+0.25*tw)+')'); g.addColorStop(1,'rgba(255,190,90,0)'); ctx.fillStyle=g; ctx.fillRect(px-3,py-3,TS+6,TS+6);
+    const f=(c,p)=>{ ctx.fillStyle=c; ctx.beginPath(); p.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](px+q[0],py+q[1])); ctx.closePath(); ctx.fill(); };
+    f('#7a3a10',[[4.5,2],[11.5,2],[15,6.5],[8,15.4],[1,6.5]]); f('#ffb347',[[5,3],[11,3],[14,6.6],[2,6.6]]); f('#ffe3a6',[[5,3],[8,3],[6,6.6],[2,6.6]]); f('#f08a1f',[[2,6.6],[6,6.6],[8,14.4]]); f('#ffc766',[[6,6.6],[10.4,6.6],[8,14.4]]); f('#c96512',[[10.4,6.6],[14,6.6],[8,14.4]]);
+    if(tw>.8){ ctx.fillStyle='#fff'; ctx.fillRect(px+4.2,py+1.6,1.2,5); ctx.fillRect(px+2.3,py+3.5,5,1.2); } }
   function drawTile(t,px,py,x,y){
     switch(t){
       case T.STEEL: ctx.fillStyle='#41414d'; ctx.fillRect(px,py,TS,TS);
@@ -2467,15 +2489,10 @@ if(!HEADLESS){
       case T.BRICK: ctx.fillStyle='#8a4a2c'; ctx.fillRect(px,py,TS,TS);
         ctx.strokeStyle='#5e3320'; ctx.lineWidth=1; ctx.beginPath();
         ctx.moveTo(px,py+8); ctx.lineTo(px+TS,py+8); ctx.moveTo(px+8,py); ctx.lineTo(px+8,py+8); ctx.moveTo(px+4,py+8); ctx.lineTo(px+4,py+TS); ctx.moveTo(px+12,py+8); ctx.lineTo(px+12,py+TS); ctx.stroke(); break;
-      case T.SCRAP: ctx.fillStyle='#5a4636'; ctx.fillRect(px,py,TS,TS);
-        ctx.fillStyle='#6c5442'; ctx.fillRect(px+3,py+4,2,2); ctx.fillRect(px+9,py+7,2,2); ctx.fillRect(px+6,py+11,2,2); ctx.fillRect(px+12,py+3,2,2); break;
+      case T.SCRAP: drawScrap(px,py,x,y); break;
       case T.VOID: break;
-      case T.DRUM: ctx.fillStyle='#2c2c34'; ctx.fillRect(px+1,py+1,TS-2,TS-2);
-        ctx.fillStyle='#565663'; ctx.fillRect(px+1,py+4,TS-2,2); ctx.fillRect(px+1,py+10,TS-2,2);
-        ctx.fillStyle='#71717f'; ctx.fillRect(px+3,py+2,2,TS-4); break;
-      case T.BEAD: { const cx=px+8, cy=py+8;
-        ctx.beginPath(); ctx.moveTo(cx,py+2); ctx.lineTo(px+13,cy); ctx.lineTo(cx,py+14); ctx.lineTo(px+3,cy); ctx.closePath();
-        ctx.fillStyle=D; ctx.fill(); ctx.fillStyle='rgba(255,255,255,.75)'; ctx.fillRect(cx-2,cy-3,2,3); break; }
+      case T.DRUM: drawBarrel(px,py); break;
+      case T.BEAD: drawGem(px,py,x,y); break;
       /* the cave's two hunters are ROGUES from the shared cast (factory/templates/foes-layer.js):
          SPARK = a red GLITCH, TICK = a green MOTH, one tile wide like every other actor */
       case T.SPARK: FBFoes.draw(ctx,'glitch',px+TS/2,py+TS/2,TS,{ c:'red', f:Math.floor(performance.now()/150)%2 }); break;
@@ -2549,6 +2566,7 @@ if(!HEADLESS){
       const px=x*TS-ox, py=y*TS-oy;
       if(t===T.BOT) drawBot(px,py); else drawTile(t,px,py,x,y);
     }
+    { const lx=s.bx*TS-ox+TS/2, ly=s.by*TS-oy+TS/2, l=ctx.createRadialGradient(lx,ly,6,lx,ly,78); l.addColorStop(0,'rgba(255,222,150,.26)'); l.addColorStop(1,'rgba(255,222,150,0)'); ctx.fillStyle=l; ctx.fillRect(lx-78,ly-78,156,156); }
     if(s.flash>0 && !reduce){ ctx.fillStyle='rgba(255,255,255,'+(s.flash)+')'; ctx.fillRect(0,0,CW,CH); }
     if(s.timeLeft<=10 && live(s) && !reduce){ ctx.strokeStyle='rgba(192,57,43,'+(0.3+0.3*Math.sin(anim*0.5))+')'; ctx.lineWidth=4; ctx.strokeRect(2,2,CW-4,CH-4); }
     /* The objective banner sits at the same height, so on a cave that dies
