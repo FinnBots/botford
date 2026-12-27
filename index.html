@@ -2452,7 +2452,7 @@ if(!HEADLESS){
     overO.classList.add('show');
     document.getElementById('retryBtn').focus();
   }
-  function fullRestart(){ overO.classList.remove('show'); s=freshRun(); active=true; prevPhase='play'; bannerCave=-1; camInit=false; }
+  function fullRestart(){ overO.classList.remove('show'); guide=true; s=freshRun(); active=true; prevPhase='play'; bannerCave=-1; camInit=false; }
   document.getElementById('retryBtn').onclick=fullRestart;
   document.getElementById('continueBtn').onclick=function(){ if(continueRun(s)){ overO.classList.remove('show'); active=true; prevPhase='play'; } };
 
@@ -2573,6 +2573,29 @@ if(!HEADLESS){
     else ctx.fillText('Dig the dirt · grab the Beads · then reach the BAY before TIME runs out', CW/2, y+44);
     ctx.textAlign='left';
   }
+  /* THE WAY TO THE NEXT BEAD (26 Dec 2026): 11 people started, 2 reached an ending. A phone shows a third of the cave, so a newcomer
+     could not see where the other beads were. In the first two caves of a FREE run a line of dots leads to the nearest bead, round
+     anything with a drum over it, and to the bay once it opens. Drawing only: the rules know nothing about it, and a paid run never has it. */
+  let guide=true, wayKey='', way=[];
+  function findWay(){
+    const key=s.cave+','+s.bx+','+s.by+','+s.have+','+s.bayOpen+','+Math.floor(s.tickCount/5); if(key===wayKey) return way; wayKey=key; way=[];
+    for(const careful of [true,false]){
+      const from=new Int16Array(W*H).fill(-1), q=[idx(s.bx,s.by)]; from[q[0]]=q[0];
+      for(let h=0;h<q.length;h++){ const c=q[h], t=s.g[c];
+        if(h && (s.bayOpen ? t===T.BAY : t===T.BEAD)){ for(let k=c;k!==q[0];k=from[k]) way.unshift(k); return way; }
+        const x=c%W, y=(c-x)/W;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue;
+          const n=idx(nx,ny), g=s.g[n]; if(from[n]>=0) continue;
+          if(!(g===T.VOID||g===T.SCRAP||g===T.BEAD||(g===T.BAY&&s.bayOpen))) continue;
+          if(careful && g!==T.BAY && ny>0 && s.g[idx(nx,ny-1)]===T.DRUM) continue;
+          from[n]=c; q.push(n); } } }
+    return way; }
+  function drawWay(ox,oy){
+    if(!guide || document.body.classList.contains('mode-paid') || s.cave>1 || !live(s) || s.caveLost) return; const p=findWay(), beat=reduce?0:Math.floor(performance.now()/160)%4;
+    for(let i=0;i<p.length;i++){ const x=(p[i]%W)*TS-ox+TS/2, y=Math.floor(p[i]/W)*TS-oy+TS/2, last=i===p.length-1;
+      if(last){ ctx.strokeStyle='#ffe9a8'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x,y,TS*.62+(beat&1),0,7); ctx.stroke(); }
+      else { ctx.fillStyle='rgba(32,24,38,.55)'; ctx.beginPath(); ctx.arc(x,y,3.1,0,7); ctx.fill(); ctx.fillStyle=(i%4===beat)?'#fff':'#ffd27a'; ctx.beginPath(); ctx.arc(x,y,2.1,0,7); ctx.fill(); } }
+  }
   function draw(){
     const CW=VIEW.w*TS, CH=VIEW.h*TS;
     // camera follows Bot 2969, clamped to the cave (scrolls a 40x22 cave like the original)
@@ -2590,6 +2613,7 @@ if(!HEADLESS){
       if(t===T.BOT) drawBot(px,py); else drawTile(t,px,py,x,y);
     }
     { const lx=s.bx*TS-ox+TS/2, ly=s.by*TS-oy+TS/2, l=ctx.createRadialGradient(lx,ly,6,lx,ly,78); l.addColorStop(0,'rgba(255,222,150,.26)'); l.addColorStop(1,'rgba(255,222,150,0)'); ctx.fillStyle=l; ctx.fillRect(lx-78,ly-78,156,156); }
+    drawWay(ox,oy);
     if(s.flash>0 && !reduce){ ctx.fillStyle='rgba(255,255,255,'+(s.flash)+')'; ctx.fillRect(0,0,CW,CH); }
     if(s.timeLeft<=10 && live(s) && !reduce){ ctx.strokeStyle='rgba(192,57,43,'+(0.3+0.3*Math.sin(anim*0.5))+')'; ctx.lineWidth=4; ctx.strokeRect(2,2,CW-4,CH-4); }
     /* The objective banner sits at the same height, so on a cave that dies
@@ -2662,10 +2686,10 @@ if(!HEADLESS){
 
   /* ---- engine contract (Paid layer arms/observes a run) -----------------*/
   function resetView(){ bannerCave=-1; camInit=false; }
-  function startRun(){ s=freshRun(); active=true; prevPhase='play'; resetView();
+  function startRun(){ guide=false; s=freshRun(); active=true; prevPhase='play'; resetView();
     rulesO.classList.remove('show'); overO.classList.remove('show'); caveO.classList.remove('show'); paidO.classList.remove('show'); }
-  function idleForPaid(){ s=freshRun(); active=false; resetView(); }
-  function resumeFree(){ s=freshRun(); active=true; prevPhase='play'; resetView();
+  function idleForPaid(){ guide=false; s=freshRun(); active=false; resetView(); }
+  function resumeFree(){ guide=true; s=freshRun(); active=true; prevPhase='play'; resetView();
     overO.classList.remove('show'); caveO.classList.remove('show'); }
   window.BotFordEngine = { start:startRun, idle:idleForPaid, resumeFree:resumeFree,
     next:function(){ caveO.classList.remove('show'); nextCave(s); active=true; prevPhase='play'; },
