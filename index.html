@@ -337,6 +337,9 @@ html.fb-swipe #padUL,html.fb-swipe #padUR,html.fb-swipe #padDL,html.fb-swipe #pa
     display:flex; align-items:flex-end; justify-content:space-between;
     background:none; pointer-events:none;
   }
+  /* the chassis says `body.is-portrait .controls{padding:2px 0}`, which outranked the line above: on 22 games the keys stood ON the edge of the screen,
+     and under the notch of a phone that has one (31 Dec 2026; check-controls.js, UNDER THE NOTCH) */
+  body .controls[class], body .actions[class]{ box-sizing:border-box; padding-left:max(var(--fb-safe-l),12px) !important; padding-right:max(var(--fb-safe-r),12px) !important; padding-bottom:max(var(--fb-safe-b),10px) !important; }
   .controls[class] > *, .actions[class] > *{ pointer-events:auto; }   /* the KEYS take touches, never the full-screen box (3 Dec: a stray comma gave the box itself auto, and in phone landscape it swallowed every touch on the board in 31 games) */
   .controls[class] .ctl, .actions[class] .ctl{ min-width:46px; min-height:46px; font-size:13px; }
   .controls[class] .ctl.fire, .actions[class] .ctl.fire{ width:54px; height:54px; font-size:10px; }
